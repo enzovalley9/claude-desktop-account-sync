@@ -49,6 +49,10 @@ LABEL = "local.claude-account-sync"
 TESTED_APP_VERSIONS = ("4.23118.0",)
 WAIT_SECONDS = 2 * 60 * 60
 ERROR_KEYS = ("error", "errorAt", "errorRows", "priorErrorMark")
+# The Remote Control link: ids of claude.ai sessions that belong to one account. Copied to another account, the
+# session shows up on the phone under a made-up name ("myhost-word-word") instead of its title.
+REMOTE_LINK_KEYS = ("bridgeSessionIds", "remoteControlAutoEligible", "remoteControlUserEnabled", "remoteControlSpawn",
+                    "sendToProjectRemoteControlOffer", "steeredByRemoteClient")
 TASK_DATE_KEYS = ("lastRunAt", "lastScheduledFor", "missedRunScanFloor")
 SECTION_NAMES = {"pinned": "Pinned", "routines": "Routines", "sessions": "Sessions"}
 NAME_RE = re.compile(r"^[A-Za-z0-9_.-]{1,40}$")
@@ -520,7 +524,9 @@ def sync_sessions(run, accounts, targets, base, S):
                     continue
             elif version(cur) >= version(src):
                 continue
-            rec = {k: v for k, v in src["rec"].items() if k not in ERROR_KEYS}   # errors belong to the other account
+            rec = {k: v for k, v in src["rec"].items() if k not in ERROR_KEYS + REMOTE_LINK_KEYS}   # they belong to the other account
+            if cur is not None:   # each account keeps its own Remote Control link
+                rec.update({k: cur["rec"][k] for k in REMOTE_LINK_KEYS if k in cur["rec"]})
             data = compact(rec)
             path = os.path.join(c.dir, sid + ".json")
             if cur is None:

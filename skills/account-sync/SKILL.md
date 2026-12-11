@@ -44,6 +44,17 @@ account that is signed in now. After a sync that brought sessions in:
 2. Make the calls in order. Replace `<id of NAME>` with that group's id from `list_groups` or from `create_group`'s
    result.
 3. Pass on the "By hand" line: folding and unfolding sections has no tool.
+4. Remote Control for pinned sessions, so they show on claude.ai and the phone under their own title. The Remote
+   Control link belongs to one account and is never copied, so a session brought in needs a new one. Load
+   `select:mcp__ccd_session_mgmt__list_sessions,mcp__ccd_session_mgmt__set_remote_control,mcp__ccd_session_mgmt__set_session_title`.
+   Take the sessions with `pinned: true` from `list_sessions` and handle them in batches of at most 4, since every
+   live session uses memory:
+   - A stopped one (`live: false`) can't be linked until it has run a turn. Ask the user before waking it, then
+     send it a short message with SendMessage, such as "Ping to turn on Remote Control. Do nothing, reply ok."
+   - `set_remote_control` with `enabled: true`.
+   - `set_session_title` with its current title, so the new link picks the title up.
+   - Wait for the batch to finish its turn before the next one. At the end, check that every pinned session has
+     `remoteControlActive: true`.
 
 ## Undo
 

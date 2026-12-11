@@ -35,6 +35,10 @@ records, plus routines, backlog and archive, are all that account-sync copies.
 - **Newest wins.** For a session in several accounts, the copy with the latest `lastActivityAt` (then the latest
   file date) goes to the others. Error notices (`error`, `errorAt`, `errorRows`, `priorErrorMark`) stay in their
   own account.
+- **The Remote Control link stays in its account.** `bridgeSessionIds` and the `remoteControl*` marks point at
+  claude.ai sessions of one account, so they are never copied: a copy keeps the target account's own values, or
+  none. Copied across, the session showed on the phone under a made-up name instead of its title. Turn Remote
+  Control on again in the account in use (step 4 of Sidebar in SKILL.md).
 - **Nothing comes back.** A session, routine or backlog item that an account had at the last sync and no longer has
   was deleted there, so it is not copied back. A session with a deletion marker in any account is not copied
   anywhere.

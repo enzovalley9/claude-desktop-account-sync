@@ -167,7 +167,7 @@ def scenarios(tmp):
     state = os.path.join(E.data, "state.json")
 
     # an old account with history and a new, empty one
-    E.session(A, 1, 10, M0 + 10)
+    E.session(A, 1, 10, M0 + 10, bridgeSessionIds=["session_A1"], remoteControlAutoEligible=True)
     E.session(A, 2, 20, M0 + 20, error="weekly limit", errorAt=T0, errorRows=[1], priorErrorMark="x")
     E.session(A, 3, 30, M0 + 30)
     E.session(A, 4, 40, M0 + 40, spawnedFrom={"sessionId": sid(1), "title": "parent"})
@@ -224,6 +224,8 @@ def scenarios(tmp):
     check(not any(k in E.rec(B, 2) for k in ("error", "errorAt", "errorRows", "priorErrorMark")),
           "the copy doesn't carry the other account's error notices")
     check("error" in E.rec(A, 2), "the original keeps its notice")
+    check(not any(k in E.rec(B, 1) for k in ("bridgeSessionIds", "remoteControlAutoEligible")),
+          "the copy doesn't carry the other account's Remote Control link")
     check(int(os.stat(os.path.join(B, sid(1) + ".json")).st_mtime) == M0 + 10, "the copy keeps the original's date")
     if os.name == "posix":
         check(all(os.stat(os.path.join(B, sid(n) + ".json")).st_mode & 0o777 == 0o600 for n in (1, 2, 3)),
@@ -245,7 +247,8 @@ def scenarios(tmp):
 
     print("\n3. Changes in both accounts")
     E.session(B, 10, 100, M0 + 100)                                              # new in the new account
-    E.session(B, 1, 110, M0 + 110, title="session 1 (continued in new)")         # continued in the new one
+    E.session(B, 1, 110, M0 + 110, title="session 1 (continued in new)",         # continued in the new one
+              bridgeSessionIds=["session_B1"])
     E.delete_session(A, 3)                                                       # deleted in the old one
     E.session(B, 9, 90, M0 + 90)                                                 # alive in the new one...
     E.marker(A, cli_id(9))                                                       # ...with a marker in the old
@@ -268,6 +271,7 @@ def scenarios(tmp):
     check(rc == 0 and "failures 0" in out, "apply ends well")
     check(E.rec(A, 10) is not None, "a session created in the new account reaches the old one")
     check(E.rec(A, 1)["title"] == "session 1 (continued in new)", "a session continued in the new one is updated in the old one")
+    check(E.rec(A, 1).get("bridgeSessionIds") == ["session_A1"], "the updated session keeps its own Remote Control link")
     check(E.rec(A, 3) is None and E.rec(B, 3) is not None, "deleted in the old one: not brought back (and kept in the new one)")
     check(E.rec(A, 9) is None, "a session with a deletion marker is not copied")
     check(not os.path.exists(os.path.join(B, "deleted_" + cli_id(9))),
